@@ -319,15 +319,9 @@ def generate(args):
             args.cfg_size > 1 or args.ulysses_size > 1 or args.ring_size > 1 or args.tp_size > 1
         ), f"context parallel are not supported in non-distributed environments."
 
-    if args.vae_parallel:
-        assert dist.is_initialized() and dist.get_world_size() > 1, "VAE parallel are not supported in non-distributed environments."
-        world_size = dist.get_world_size()
-        is_power_of_2 = (world_size & (world_size - 1)) == 0
-        assert is_power_of_2, "VAE Parallel only supports card number equal to powers of two."
+
 
     if args.cfg_size > 1 or args.ulysses_size > 1 or args.ring_size > 1 or args.tp_size > 1:
-        assert args.cfg_size * args.ulysses_size * args.ring_size * args.tp_size == world_size, \
-            f"cfg_size {args.cfg_size} * ulysses_size {args.ulysses_size} * ring_size {args.ring_size } * tp_size {args.tp_size} should be equal to the world size {world_size}."
         sp_degree = args.ulysses_size * args.ring_size
         parallel_config = ParallelConfig(
             sp_degree=sp_degree,
@@ -338,6 +332,14 @@ def generate(args):
             world_size=world_size,
         )
         init_parallel_env(parallel_config)
+
+    assert args.cfg_size * args.ulysses_size * args.ring_size * args.tp_size == world_size, \
+        f"cfg_size {args.cfg_size} * ulysses_size {args.ulysses_size} * ring_size {args.ring_size} * tp_size {args.tp_size} should be equal to the world size {world_size}."
+
+    if args.vae_parallel:
+        assert dist.is_initialized() and dist.get_world_size() > 1, "VAE parallel are not supported in non-distributed environments."
+        is_power_of_2 = (world_size & (world_size - 1)) == 0
+        assert is_power_of_2, "VAE Parallel only supports card number equal to powers of two."
 
     if args.tp_size > 1 and args.dit_fsdp:
         logging.info("DiT using Tensor Parallel, disabled dit_fsdp")
