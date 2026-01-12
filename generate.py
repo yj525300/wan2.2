@@ -102,7 +102,7 @@ def _validate_args(args):
         if "ti2v" not in args.task:
             raise NotImplementedError(f"{args.task} unsupport attentioncache now")
         assert args.start_step < args.sample_steps - 1, \
-            "start_step must be less than sample_steps"
+            "start_step must be less than sample_steps - 1"
 
 
 def _parse_args():
@@ -318,9 +318,12 @@ def generate(args):
         assert not (
             args.cfg_size > 1 or args.ulysses_size > 1 or args.ring_size > 1 or args.tp_size > 1
         ), f"context parallel are not supported in non-distributed environments."
-        assert not (
-            args.vae_parallel
-        ), f"vae parallel are not supported in non-distributed environments."
+
+    if args.vae_parallel:
+        assert dist.is_initialized() and dist.get_world_size() > 1, "VAE parallel are not supported in non-distributed environments."
+        world_size = dist.get_world_size()
+        is_power_of_2 = (world_size & (world_size - 1)) == 0
+        assert is_power_of_2, "VAE Parallel only supports card number equal to powers of two."
 
     if args.cfg_size > 1 or args.ulysses_size > 1 or args.ring_size > 1 or args.tp_size > 1:
         assert args.cfg_size * args.ulysses_size * args.ring_size * args.tp_size == world_size, \
