@@ -337,7 +337,7 @@ def generate(args):
         f"cfg_size {args.cfg_size} * ulysses_size {args.ulysses_size} * ring_size {args.ring_size} * tp_size {args.tp_size} should be equal to the world size {world_size}."
 
     if args.vae_parallel:
-        assert dist.is_initialized() and dist.get_world_size() > 1, "VAE parallel are not supported in non-distributed environments."
+        assert dist.is_initialized() and world_size > 1, "VAE parallel are not supported in non-distributed environments."
         is_power_of_2 = (world_size & (world_size - 1)) == 0
         assert is_power_of_2, "VAE Parallel only supports card number equal to powers of two."
 
